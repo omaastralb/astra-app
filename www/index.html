@@ -105,7 +105,7 @@ async function scanQR(){if(NATIVE&&Capacitor.Plugins.BarcodeScanner){const B=Cap
 async function openSys(p){const s=SYS.find(x=>x.p==p);if(!s)return;cur=s;ST={};tab=s.s=='pos'?'dash':'today';shell('<div class="msg">Connecting...</div>');const h=await api('hello',{},21000);
  if(!h.ok){$('app').innerHTML=`<div class="top ${s.s}"><button onclick="home()">‹</button><h1>${esc(s.n)}</h1></div><div class="wrap"><div class="err">${esc(h.error||'Could not connect')}</div><button class="btn w" onclick="openSys('${p}')">Try again</button> <button class="btn r w" style="margin-top:10px" onclick="delSys('${p}')">Remove this system from the phone</button></div>`;return}
  s.mode=h.mode;s.perms=h.perms||{};if(h.name)s.n=h.name;saveSys();ST.stat=h.stat;go(tab)}
-function delSys(p){if(!confirm('Remove this system from this phone?'))return;SYS=SYS.filter(x=>x.p!=p);delete CL[p];saveSys();home()}
+function delSys(p){if(!confirm('Remove this system from this phone?'))return;try{history.replaceState(null,'',location.pathname)}catch(e){}SYS=SYS.filter(x=>x.p!=p);delete CL[p];saveSys();home()}
 const TABS={pos:[['dash','▦','Dashboard'],['sales','🧾','Sales'],['purch','📦','Purchases'],['items','🔎','Items'],['cust','👥','Customers']],clinic:[['today','▦','Today'],['cal','📅','Calendar'],['pats','👥','Patients']]};
 function shell(body){const s=cur;$('app').innerHTML=`<div class="top ${s.s}"><button onclick="home()">‹</button><h1>${esc(s.n)}</h1><button onclick="go(tab)">⟳</button></div><div class="wrap" id="body">${body||''}</div><div class="nav">${TABS[s.s].map(t=>`<a class="${tab==t[0]?'on':''}" onclick="go('${t[0]}')"><i>${t[1]}</i>${t[2]}</a>`).join('')}</div>`}
 async function go(t){tab=t;shell('<div class="msg">Loading...</div>');try{await V[t]()}catch(e){$('body').innerHTML='<div class="err">'+esc(e.message||e)+'</div>'}}
@@ -159,6 +159,9 @@ async function smsLoop(){if(!NATIVE||!Capacitor.Plugins.AstraSms)return;for(cons
 setInterval(smsLoop,30000);setTimeout(smsLoop,8000);
 /* ---------- start ---------- */
 (async function(){if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!NATIVE)try{navigator.serviceWorker.register('sw.js')}catch(e){}
- const j=parsePair(location.hash?decodeURIComponent(location.hash.slice(1)):'');if(j){history.replaceState(null,'',location.pathname);if(confirm('Connect this phone to "'+(j.n||'the system')+'"?')){const s=addSys(j);return openSys(s.p)}}
+ const j=parsePair(location.hash?decodeURIComponent(location.hash.slice(1)):'');
+ if(j){const have=SYS.find(x=>x.p==j.p),standalone=!!(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
+  if(have){home();return}
+  if(standalone||confirm('Connect this phone to "'+(j.n||'the system')+'"?')){const s=addSys(j);return openSys(s.p)}}
  home()})();
 </script></body></html>
