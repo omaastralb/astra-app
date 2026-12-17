@@ -1,5 +1,11 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="astra-page" content="2.1.0">
+<script>
+(function(){try{var C=window.Capacitor;var cap=!!C&&(C.isNativePlatform?C.isNativePlatform():C.platform&&C.platform!="web");if(!cap||window.__aL)return;var cur=document.querySelector('meta[name="astra-page"]').content;var c=JSON.parse(localStorage.pageCache||"null");var m=JSON.parse(localStorage.updMap||"{}"),ok=Object.keys(m).some(function(k){return m[k]});
+var nw=function(a,b){a=a.split(".");b=b.split(".");for(var i=0;i<3;i++){var x=+a[i]||0,y=+b[i]||0;if(x!=y)return x>y}return false};
+if(c&&c.v&&c.h&&ok&&nw(c.v,cur)){window.__aUse=1;document.addEventListener('DOMContentLoaded',function(){window.__aUse=0;document.open();document.write(c.h);document.close()})}}catch(e){}})();
+</script>
 <meta name="theme-color" content="#0E403D"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Astra">
 <link rel="apple-touch-icon" href="apple-touch-icon.png"><title>Astra by OMA</title>
 <style>
@@ -42,6 +48,7 @@ label{font-size:13px;color:var(--mu)}
 svg.bars text{font-size:10px;fill:#6d7a76}
 </style></head><body><div id="app"></div>
 <script>
+if(window.__aUse)throw 0;
 /* Astra private link core: tiny MQTT-over-WebSocket client + AES-GCM end-to-end encryption.
    The public relay servers only ever see scrambled text. */
 const ALK=(function(){
@@ -105,7 +112,7 @@ const api=async(a,d,ms)=>{const r=await client(cur).call(a,d||{},ms||15000);retu
 function parsePair(t){t=String(t||'').trim();const i=t.indexOf('astra1.');if(i<0)return null;try{const j=JSON.parse(new TextDecoder().decode(ALK.unb64u(t.slice(i+7).split(/[^A-Za-z0-9_-]/)[0])));if(j&&j.i&&j.p&&j.k&&(j.s=='pos'||j.s=='clinic'))return j}catch(e){}return null}
 function addSys(j){let s=SYS.find(x=>x.p==j.p);if(!s){s={i:j.i,p:j.p,k:j.k,s:j.s,n:j.n||(j.s=='pos'?'Astra POS':'Astra Clinic'),mode:'view',perms:{}};SYS.push(s)}saveSys();return s}
 /* ---------- screens ---------- */
-function home(){cur=null;tab='';const L=SYS.map(s=>`<div class="card sys" onclick="openSys('${s.p}')"><div class="ic ${s.s}">${s.s=='pos'?'P':'C'}</div><div style="flex:1"><b>${esc(s.n)}</b><div class="sub">${s.s=='pos'?'Astra POS':'Astra Clinic'} · ${s.mode=='edit'?'can edit':'view only'}</div></div><span class="sub">›</span></div>`).join('');
+function home(){cur=null;tab='';navSave();const L=SYS.map(s=>`<div class="card sys" onclick="openSys('${s.p}')"><div class="ic ${s.s}">${s.s=='pos'?'P':'C'}</div><div style="flex:1"><b>${esc(s.n)}</b><div class="sub">${s.s=='pos'?'Astra POS':'Astra Clinic'} · ${s.mode=='edit'?'can edit':'view only'}</div></div><span class="sub">›</span></div>`).join('');
  $('app').innerHTML=`<div class="top"><h1>Astra by OMA</h1></div><div class="wrap">${L||'<div class="msg">No system added yet.<br>On the main computer open <b>Developer options</b>, then <b>Remote phones</b>, add this phone and scan the QR picture here.</div>'}<button class="btn w" onclick="addPage()">+ Add system</button>${NATIVE&&SYS.some(s=>s.perms&&s.perms.sms)?`<p class="sub" style="text-align:center">Text messages sent from this phone: ${TXT}. Keep this app open for texts to go out.</p>`:''}</div>`}
 function addPage(msg){$('app').innerHTML=`<div class="top"><button onclick="home()">‹</button><h1>Add system</h1></div><div class="wrap"><div class="card"><button class="btn w" onclick="doScan()">Scan the QR picture</button><p class="sub">Or paste the code (or link) shown on the main computer:</p><textarea id="pc" rows="4" placeholder="astra1...."></textarea><button class="btn s w" onclick="doPaste()">Connect</button>${msg?`<div class="err">${esc(msg)}</div>`:''}</div></div>`}
 async function doScan(){const v=await scanQR();if(!v)return addPage('Could not read a QR picture. You can paste the code instead.');pairFrom(v)}
@@ -116,10 +123,12 @@ async function scanQR(bar){if(NATIVE&&Capacitor.Plugins.BarcodeScanner){const B=
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const vv=$('vv');vv.srcObject=stream;await vv.play();const D=new BarcodeDetector(bar?{}:{formats:['qr_code']});(async function loop(){if(stop)return;try{const b=await D.detect(vv);if(b.length)return end(b[0].rawValue)}catch(e){}setTimeout(loop,250)})()}catch(e){end(null)}})}
  return null}
 async function openSys(p){const s=SYS.find(x=>x.p==p);if(!s)return;cur=s;ST={};tab=s.s=='pos'?'dash':'today';shell('<div class="msg">Connecting...</div>');const h=await api('hello',{},21000);
+ if(h&&h.ok&&h.upd!==undefined){try{const m=JSON.parse(localStorage.updMap||'{}');m[p]=h.upd?1:0;localStorage.updMap=JSON.stringify(m)}catch(e){}}
  if(!h.ok){$('app').innerHTML=`<div class="top ${s.s}"><button onclick="home()">‹</button><h1>${esc(s.n)}</h1></div><div class="wrap"><div class="err">${esc(h.error||'Could not connect')}</div><button class="btn w" onclick="openSys('${p}')">Try again</button> <button class="btn r w" style="margin-top:10px" onclick="delSys('${p}')">Remove this system from the phone</button></div>`;return}
- s.mode=h.mode;s.perms=h.perms||{};s.feats=h.feats||{};s.user=h.user;s.role=h.role;s.rate=h.rate;if(h.name)s.n=h.name;saveSys();ST.stat=h.stat;go(tab)}
+ s.mode=h.mode;s.perms=h.perms||{};s.feats=h.feats||{};s.user=h.user;s.role=h.role;s.rate=h.rate;if(h.name)s.n=h.name;saveSys();ST.stat=h.stat;if(NAVR&&NAVR.p==p){const r=NAVR;NAVR=null;if(r.tab&&V[r.tab]&&tabsOf(s).map(t=>t[0]).concat(SUBMORE).includes(r.tab)){tab=r.tab;if(r.cd)ST.cd=r.cd}}go(tab)}
 function delSys(p){if(!confirm('Remove this system from this phone?'))return;try{history.replaceState(null,'',location.pathname)}catch(e){}SYS=SYS.filter(x=>x.p!=p);delete CL[p];saveSys();home()}
-async function go(t){tab=t;shell('<div class="msg">Loading...</div>');try{await V[t]()}catch(e){$('body').innerHTML='<div class="err">'+esc(e.message||e)+'</div>'}}
+let NAVR=null;function navSave(){try{if(cur)localStorage.astraNav=JSON.stringify({p:cur.p,tab,cd:ST&&ST.cd,t:Date.now()});else localStorage.removeItem('astraNav')}catch(e){}}
+async function go(t){tab=t;navSave();shell('<div class="msg">Loading...</div>');try{await V[t]()}catch(e){$('body').innerHTML='<div class="err">'+esc(e.message||e)+'</div>'}}
 const body=h=>{$('body').innerHTML=h};
 const fail=r=>{body(`<div class="err">${esc(r.error||'Error')}</div><button class="btn w" onclick="go(tab)">Try again</button>`)};
 function sheet(h){const o=document.createElement('div');o.className='sheet';o.id='sh';o.onclick=e=>{if(e.target==o)o.remove()};o.innerHTML='<div>'+h+'</div>';document.body.appendChild(o)}
@@ -190,7 +199,7 @@ V.purch=async()=>{const r=await api('purch');if(!r.ok)return fail(r);ST.purch=r.
 function purOpen(i){const x=ST.purch[i];sheet(`<h3 class="t" style="margin-top:0">Purchase #${x.no}</h3><div class="sub">${esc(x.sup)} · ${x.date}${x.by?' · entered by '+esc(x.by):''}</div>${x.lines.map(l=>`<div class="row"><div class="m"><b>${esc(l.n)}</b><span class="sub">${l.q} × ${usd(l.c)}</span></div></div>`).join('')}<div class="row"><div class="m"><b>Total</b></div><div class="r"><b>${usd(x.total)}</b></div></div><div class="row"><div class="m">Paid from ${esc(x.acc)}</div><div class="r">${usd(x.paid)}</div></div><div class="row"><div class="m">Still owed</div><div class="r ${x.owed>0.004?'neg':''}"><b>${usd(x.owed)}</b></div></div><button class="btn s w" onclick="closeSh()">Close</button>`)}
 /* ----- Clinic ----- */
 const cc=s=>String(s).split(' ')[0].split('-')[0];
-const aRow=a=>`<div class="row" onclick="apOpen('${a.id}')"><div class="m"><b>${esc(a.time)} · ${esc(a.pn)}</b><span class="sub"><i class="dot" style="background:${esc(a.dc)}"></i>${esc(a.dn)}${a.reason?' · '+esc(a.reason):''}</span></div><span class="chip ${cc(a.status)}">${esc(a.status)}</span></div>`;
+const aRow=a=>`<div class="row" onclick="apOpen('${a.id}')"><div class="m"><b>${esc(a.time)} · ${esc(a.pn)}</b><span class="sub"><i class="dot" style="background:${esc(a.dc)}"></i>${esc(a.dn)}${a.reason?' · '+esc(a.reason):''}${a.en?' · <b style="color:#7c3aed">Endoscopy</b>':''}</span></div><span class="chip ${cc(a.status)}">${esc(a.status)}</span></div>`;
 function remember(rows){ST.ap=ST.ap||{};rows.forEach(a=>ST.ap[a.id]=a)}
 const cEd=()=>ED()&&F().book;
 V.today=async()=>{const r=await api('dash');if(!r.ok)return fail(r);remember(r.next);const T=ymd(new Date());const d=await api('appts',{from:T,to:T});if(d.ok)remember(d.rows);
@@ -198,12 +207,14 @@ V.today=async()=>{const r=await api('dash');if(!r.ok)return fail(r);remember(r.n
  body(`<div class="hero"><div class="sub">Today</div><div class="big">${r.today} appointments</div><div class="sub"><span class="au">${wait}</span> waiting · <span class="au">${done}</span> done · ${r.month} this month</div></div>
  ${cEd()?`<button class="btn au w" style="margin-bottom:12px" onclick="apForm()">+ Book an appointment</button>`:''}<div class="card"><h3>Today's appointments</h3>${d.ok&&d.rows.length?d.rows.map(aRow).join(''):'<div class="msg">No appointments today</div>'}</div><div class="card"><h3>Coming up</h3>${r.next.length?r.next.map(a=>`<div class="row" onclick="apOpen('${a.id}')"><div class="m"><b>${a.date.slice(5)} ${esc(a.time)} · ${esc(a.pn)}</b><span class="sub"><i class="dot" style="background:${esc(a.dc)}"></i>${esc(a.dn)}</span></div></div>`).join(''):'<div class="msg">Nothing booked</div>'}</div>`)};
 V.cal=async()=>{ST.cm=ST.cm||new Date(new Date().getFullYear(),new Date().getMonth(),1);ST.cd=ST.cd||ymd(new Date());await calDraw()};
-async function calDraw(){const m=ST.cm,y=m.getFullYear(),mo=m.getMonth(),f=ymd(new Date(y,mo,1)),e=ymd(new Date(y,mo+1,0)),r=await api('appts',{from:f,to:e});if(!r.ok)return fail(r);remember(r.rows);ST.rows=r.rows;const cnt={};r.rows.forEach(a=>{if(a.status!='Cancelled')cnt[a.date]=(cnt[a.date]||0)+1});
+async function calDraw(cached){const m=ST.cm,y=m.getFullYear(),mo=m.getMonth(),f=ymd(new Date(y,mo,1)),e=ymd(new Date(y,mo+1,0)),r=(cached&&ST.rows&&ST.rowsKey==f)?{ok:1,rows:ST.rows}:await api('appts',{from:f,to:e});if(!r.ok)return fail(r);if(!cached||ST.rowsKey!=f){remember(r.rows);ST.rows=r.rows;ST.rowsKey=f}const cnt={};r.rows.forEach(a=>{if(a.status!='Cancelled')cnt[a.date]=(cnt[a.date]||0)+1});
  const lead=(new Date(y,mo,1).getDay()+6)%7,days=new Date(y,mo+1,0).getDate(),T=ymd(new Date());let g=['Mo','Tu','We','Th','Fr','Sa','Su'].map(x=>`<div class="h">${x}</div>`).join('')+'<div></div>'.repeat(lead);
- for(let d=1;d<=days;d++){const k=y+'-'+pad(mo+1)+'-'+pad(d);g+=`<div class="d ${cnt[k]?'has':''} ${k==ST.cd?'sel':''} ${k==T?'tod':''}" onclick="ST.cd='${k}';calDraw()">${d}${cnt[k]?`<div class="sub" style="font-size:11px">${cnt[k]}</div>`:''}</div>`}
+ for(let d=1;d<=days;d++){const k=y+'-'+pad(mo+1)+'-'+pad(d);g+=`<div class="d ${cnt[k]?'has':''} ${k==ST.cd?'sel':''} ${k==T?'tod':''}" onclick="dayTap('${k}')">${d}${cnt[k]?`<div class="sub" style="font-size:11px">${cnt[k]}</div>`:''}</div>`}
  const L=r.rows.filter(a=>a.date==ST.cd);body(`<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><button class="btn s" onclick="ST.cm=new Date(${y},${mo-1},1);calDraw()">‹</button><b class="ser">${m.toLocaleString('en',{month:'long'})} ${y}</b><button class="btn s" onclick="ST.cm=new Date(${y},${mo+1},1);calDraw()">›</button></div><div class="cal">${g}</div></div>
  <div class="card"><h3>${ST.cd}</h3>${L.length?L.map(aRow).join(''):'<div class="msg">No appointments</div>'}${cEd()?`<button class="btn au w" style="margin-top:10px" onclick="apForm(null,'${ST.cd}')">+ Book on this day</button>`:''}</div>`)}
-function apOpen(id){const a=ST.ap&&ST.ap[id];if(!a)return;const ed=cEd(),tel=String(a.ph||'').replace(/[^\d+]/g,'');sheet(`<h3 class="t" style="margin-top:0;font-size:20px">${esc(a.pn)}</h3><div class="sub">${a.date} ${esc(a.time)} · ${a.dur} min</div><div><i class="dot" style="background:${esc(a.dc)}"></i>${esc(a.dn)} <span class="chip ${cc(a.status)}">${esc(a.status)}</span></div>${a.reason?`<p>${esc(a.reason)}</p>`:''}${tel?`<p><a href="tel:${tel}">📞 ${esc(a.ph)}</a> &nbsp; <a href="https://wa.me/${tel.replace(/^\+/,'')}" target="_blank">WhatsApp</a></p>`:''}
+function daySheet(k){const L=(ST.rows||[]).filter(a=>a.date==k);sheet(`<h3 class="t" style="margin-top:0;font-size:20px">${k}</h3>${L.length?L.map(aRow).join(''):'<div class="msg">No appointments</div>'}${cEd()?`<button class="btn au w" style="margin-top:10px" onclick="closeSh();apForm(null,'${k}')">+ Book on this day</button>`:''}<button class="btn s w" style="margin-top:8px" onclick="closeSh()">Close</button>`)}
+async function dayTap(k){ST.cd=k;await calDraw(1);daySheet(k)}
+function apOpen(id){const a=ST.ap&&ST.ap[id];if(!a)return;const ed=cEd(),tel=String(a.ph||'').replace(/[^\d+]/g,'');sheet(`<h3 class="t" style="margin-top:0;font-size:20px">${esc(a.pn)}</h3><div class="sub">${a.date} ${esc(a.time)} · ${a.dur} min</div><div><i class="dot" style="background:${esc(a.dc)}"></i>${esc(a.dn)} <span class="chip ${cc(a.status)}">${esc(a.status)}</span>${a.en?' <b style="color:#7c3aed">Endoscopy</b>':''}</div>${a.reason?`<p>${esc(a.reason)}</p>`:''}${tel?`<p><a href="tel:${tel}">📞 ${esc(a.ph)}</a> &nbsp; <a href="https://wa.me/${tel.replace(/^\+/,'')}" target="_blank">WhatsApp</a></p>`:''}
  ${ed?`<label>Status</label><select id="ast" onchange="apStat('${id}',this.value)">${(ST.stat||[]).map(s=>`<option ${s==a.status?'selected':''}>${s}</option>`).join('')}</select><button class="btn w" onclick="apForm('${id}')">Move or change</button>`:'<div class="sub">This phone is view only.</div>'}<button class="btn s w" style="margin-top:10px" onclick="closeSh()">Close</button>`)}
 async function apStat(id,s){const r=await api('apptStatus',{id,status:s});if(!r.ok)return alert(r.error||'Not saved');ST.ap[id]=r.row;closeSh();go(tab)}
 let DOCS=null,SVC=null;
@@ -212,12 +223,12 @@ async function apForm(id,day){closeSh();if(!cEd()&&!id){return alert('This phone
  sheet(`<h3 class="t" style="margin-top:0">${id?'Move or change':'Book an appointment'}</h3><label>Patient</label><div id="pcur" class="sub">${a.pid?'<b>'+esc(a.pn)+'</b>':''}</div><input id="paq" placeholder="Type a patient name or number" oninput="patQ()"><div id="pares"></div><label>Doctor</label><select id="afd" onchange="apFree()">${DOCS.map(d=>`<option value="${d.id}" ${d.id==a.did?'selected':''}>${esc(d.n)}</option>`).join('')}</select>
  ${SVC.length?`<label>Service</label><select id="afr"><option value="">-</option>${SVC.map(s=>`<option ${s.n==a.reason?'selected':''}>${esc(s.n)}</option>`).join('')}</select>`:`<input id="afr" type="hidden" value="${esc(a.reason||'')}">`}
  <div class="grid"><div><label>Date</label><input id="afdt" type="date" value="${a.date}" onchange="apFree()"></div><div><label>Time</label><input id="aftm" type="time" value="${a.time||''}" onchange="ST.form.time=this.value"></div></div><div class="sub">Free times for this doctor:</div><div class="fl" id="afree" style="flex-wrap:wrap"><span>...</span></div>
- <div class="grid"><div><label>Minutes</label><input id="afdu" type="number" value="${a.dur}"></div><div><label>Status</label><select id="afs">${(ST.stat||['Booked']).map(s=>`<option ${s==a.status?'selected':''}>${s}</option>`).join('')}</select></div></div><label>Notes (optional)</label><input id="afn" value="${esc(a.note||'')}"><button class="btn au w" onclick="apSave(0)">${id?'Save':'Book appointment'}</button><button class="btn s w" style="margin-top:10px" onclick="closeSh()">Cancel</button>`);apFree()}
+ <div class="grid"><div><label>Minutes</label><input id="afdu" type="number" value="${a.dur}"></div><div><label>Status</label><select id="afs">${(ST.stat||['Booked']).map(s=>`<option ${s==a.status?'selected':''}>${s}</option>`).join('')}</select></div></div><label>Notes (optional)</label><input id="afn" value="${esc(a.note||'')}">${cur.feats&&cur.feats.endo?`<label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input id="afen" type="checkbox" style="width:auto" ${a.en?'checked':''}> Endoscopy appointment</label>`:''}<button class="btn au w" onclick="apSave(0)">${id?'Save':'Book appointment'}</button><button class="btn s w" style="margin-top:10px" onclick="closeSh()">Cancel</button>`);apFree()}
 async function apFree(){const e=$('afree');if(!e)return;const r=await api('free',{did:$('afd').value,date:$('afdt').value});if(!$('afree'))return;$('afree').innerHTML=r.ok&&r.rows.length?r.rows.slice(0,40).map(t=>`<span class="${ST.form.time==t?'on':''}" onclick="apPick('${t}')">${t}</span>`).join(''):'<span>No free times</span>'}
 function apPick(t){ST.form.time=t;$('aftm').value=t;apFree()}
 let paT=null;function patQ(){clearTimeout(paT);paT=setTimeout(async()=>{const q=$('paq').value.trim();if(!q){$('pares').innerHTML='';return}const r=await api('pats',{q});if(!$('pares'))return;ST.pl=r.rows||[];$('pares').innerHTML=ST.pl.slice(0,6).map((p,i)=>`<div class="row" onclick="patPick(${i})"><div class="m"><b>${esc(p.n)}</b><span class="sub">${esc(p.ph)}</span></div></div>`).join('')},300)}
 function patPick(i){const p=ST.pl[i];ST.form.pid=p.id;ST.form.pn=p.n;$('pcur').innerHTML='<b>'+esc(p.n)+'</b>';$('pares').innerHTML='';$('paq').value=''}
-async function apSave(force){const f=ST.form;if(!f.pid)return alert('Choose a patient');if(!$('aftm').value)return alert('Choose a time');const ap={id:f.id,pid:f.pid,did:$('afd').value,date:$('afdt').value,time:$('aftm').value,dur:+$('afdu').value||30,status:$('afs').value,reason:$('afr').value,note:$('afn').value};const r=await api('apptSave',{ap,force:force?1:0});
+async function apSave(force){const f=ST.form;if(!f.pid)return alert('Choose a patient');if(!$('aftm').value)return alert('Choose a time');const ap={id:f.id,pid:f.pid,did:$('afd').value,date:$('afdt').value,time:$('aftm').value,dur:+$('afdu').value||30,status:$('afs').value,reason:$('afr').value,note:$('afn').value,en:$('afen')?($('afen').checked?1:0):undefined};const r=await api('apptSave',{ap,force:force?1:0});
  if(r.ok){closeSh();ST.ap=ST.ap||{};ST.ap[r.row.id]=r.row;ST.cd=r.row.date;tab='cal';go('cal');return}if(r.conflict&&confirm(r.error+'\n\nBook anyway?'))return apSave(1);if(!r.conflict)alert(r.error||'Not saved')}
 V.book=async()=>{apForm()};
 V.pats=async()=>{body(`<input id="pq" placeholder="Search patients by name or number" oninput="patList()"><div class="card" id="pl"><div class="msg">Type a name</div></div>`)};
@@ -267,5 +278,16 @@ setInterval(smsLoop,30000);setTimeout(smsLoop,8000);
  if(j){const have=SYS.find(x=>x.p==j.p),standalone=!!(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
   if(have){home();return}
   if(standalone||confirm('Connect this phone to "'+(j.n||'the system')+'"?')){const s=addSys(j);return openSys(s.p)}}
+ let nv=null;try{nv=JSON.parse(localStorage.astraNav||'null')}catch(e){}
+ if(nv&&nv.p&&Date.now()-nv.t<12*3600*1000&&SYS.find(x=>x.p==nv.p)){NAVR=nv;return openSys(nv.p)}
  home()})();
+
+/* the Android app refreshes its own screens from the published page (only while a system's license allows updates) */
+(function(){try{const C=window.Capacitor,cap=!!C&&(C.isNativePlatform?C.isNativePlatform():C.platform&&C.platform!='web');if(!cap)return;
+ const cur=document.querySelector('meta[name="astra-page"]').content,nw=(a,b)=>{a=a.split('.');b=b.split('.');for(let i=0;i<3;i++){const x=+a[i]||0,y=+b[i]||0;if(x!=y)return x>y}return false};
+ const chk=async()=>{try{const m=JSON.parse(localStorage.updMap||'{}');if(!Object.keys(m).some(k=>m[k]))return;
+  const r=await fetch('https://omaastralb.github.io/astra-app/index.html?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const h=await r.text(),v=(h.match(/name="astra-page" content="([\d.]+)"/)||[])[1];
+  let c=null;try{c=JSON.parse(localStorage.pageCache||'null')}catch(e){}
+  if(v&&/<\/html>\s*$/.test(h)&&nw(v,cur)&&(!c||nw(v,c.v)))localStorage.pageCache=JSON.stringify({v,h})}catch(e){}};
+ setTimeout(chk,9000);setInterval(chk,6*3600*1000)}catch(e){}})();
 </script></body></html>
