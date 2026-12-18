@@ -286,7 +286,7 @@ async function ntfRegister(silent){
  const inf=await api('ntfInfo');if(!inf.ok)throw new Error(inf.error||'Could not reach the main computer');
  if(NATIVE){const P=Capacitor.Plugins.AstraPush;if(!P){if(!silent)alert('This app version has no notification support. Install the newest app (APK).');return 0}
   const r=await P.register({silent:!!silent});if(!r||!r.token){if(!silent)alert('Notifications were not allowed on this phone. Open the phone Settings > Apps > Astra > Notifications and allow them.');return 0}
-  const g=await api('ntfReg',{k:'f',t:r.token});if(!g.ok)throw new Error(g.error||'Not saved');return 1}
+  const g=await api('ntfReg',{k:'w',s:{endpoint:'fcm:'+r.token,keys:{p256dh:'',auth:''}}});if(!g.ok)throw new Error(g.error||'Not saved');return 1}
  if(!('serviceWorker' in navigator&&'PushManager' in window&&window.Notification)){if(!silent)alert(IOS&&!STAND?'On iPhone, first add this page to the Home Screen (Share button > Add to Home Screen), then open it from there and try again.':'This browser does not support notifications.');return 0}
  if(!inf.vapid){if(!silent)alert('Notifications are not set up on the main computer yet.');return 0}
  if(Notification.permission!=='granted'){if(silent)return 0;const p=await Notification.requestPermission();if(p!=='granted'){alert('Notifications were not allowed. Allow them in the phone settings for this page.');return 0}}
