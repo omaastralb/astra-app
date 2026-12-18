@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
-<meta name="astra-page" content="2.1.0">
+<meta name="astra-page" content="2.2.0">
 <script>
 (function(){try{var C=window.Capacitor;var cap=!!C&&(C.isNativePlatform?C.isNativePlatform():C.platform&&C.platform!="web");if(!cap||window.__aL)return;var cur=document.querySelector('meta[name="astra-page"]').content;var c=JSON.parse(localStorage.pageCache||"null");var m=JSON.parse(localStorage.updMap||"{}"),ok=Object.keys(m).some(function(k){return m[k]});
 var nw=function(a,b){a=a.split(".");b=b.split(".");for(var i=0;i<3;i++){var x=+a[i]||0,y=+b[i]||0;if(x!=y)return x>y}return false};
@@ -105,7 +105,7 @@ const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<
 const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
 const m2=n=>(+n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),pad=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 let SYS=[];try{SYS=JSON.parse(localStorage.getItem('astra_sys')||'[]')}catch(e){}
-const saveSys=()=>{try{localStorage.setItem('astra_sys',JSON.stringify(SYS.map(s=>({i:s.i,p:s.p,k:s.k,s:s.s,n:s.n,mode:s.mode,perms:s.perms}))))}catch(e){}};
+const saveSys=()=>{try{localStorage.setItem('astra_sys',JSON.stringify(SYS.map(s=>({i:s.i,p:s.p,k:s.k,s:s.s,n:s.n,mode:s.mode,perms:s.perms,feats:s.feats,user:s.user,role:s.role,ntf:s.ntf,unread:s.unread}))))}catch(e){}};
 let cur=null,CL={},tab='',ST={},TXT=0;
 const client=s=>CL[s.p]||(CL[s.p]=ALK.client({i:s.i,p:s.p,k:s.k}));
 const api=async(a,d,ms)=>{const r=await client(cur).call(a,d||{},ms||15000);return r};
@@ -122,13 +122,13 @@ async function scanQR(bar){if(NATIVE&&Capacitor.Plugins.BarcodeScanner){const B=
  if('BarcodeDetector' in window&&navigator.mediaDevices){return new Promise(async res=>{let stream,stop=0;const o=document.createElement('div');o.className='sheet';o.innerHTML='<div><video id="vv" playsinline muted style="width:100%;border-radius:12px"></video><button class="btn s w" id="vc">Cancel</button></div>';document.body.appendChild(o);const end=v=>{stop=1;try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}o.remove();res(v)};$('vc').onclick=()=>end(null);
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const vv=$('vv');vv.srcObject=stream;await vv.play();const D=new BarcodeDetector(bar?{}:{formats:['qr_code']});(async function loop(){if(stop)return;try{const b=await D.detect(vv);if(b.length)return end(b[0].rawValue)}catch(e){}setTimeout(loop,250)})()}catch(e){end(null)}})}
  return null}
-async function openSys(p){const s=SYS.find(x=>x.p==p);if(!s)return;cur=s;ST={};tab=s.s=='pos'?'dash':'today';shell('<div class="msg">Connecting...</div>');const h=await api('hello',{},21000);
+async function openSys(p){const s=SYS.find(x=>x.p==p);if(!s)return;cur=s;ST={};tab=s.s=='pos'?'dash':'today';shell(hcGet(p,tab)||'<div class="msg">Connecting...</div>');const h=await api('hello',{},21000);
  if(h&&h.ok&&h.upd!==undefined){try{const m=JSON.parse(localStorage.updMap||'{}');m[p]=h.upd?1:0;localStorage.updMap=JSON.stringify(m)}catch(e){}}
  if(!h.ok){$('app').innerHTML=`<div class="top ${s.s}"><button onclick="home()">‹</button><h1>${esc(s.n)}</h1></div><div class="wrap"><div class="err">${esc(h.error||'Could not connect')}</div><button class="btn w" onclick="openSys('${p}')">Try again</button> <button class="btn r w" style="margin-top:10px" onclick="delSys('${p}')">Remove this system from the phone</button></div>`;return}
- s.mode=h.mode;s.perms=h.perms||{};s.feats=h.feats||{};s.user=h.user;s.role=h.role;s.rate=h.rate;if(h.name)s.n=h.name;saveSys();ST.stat=h.stat;if(NAVR&&NAVR.p==p){const r=NAVR;NAVR=null;if(r.tab&&V[r.tab]&&tabsOf(s).map(t=>t[0]).concat(SUBMORE).includes(r.tab)){tab=r.tab;if(r.cd)ST.cd=r.cd}}go(tab)}
+ s.mode=h.mode;s.perms=h.perms||{};s.ntf=h.ntf||null;s.unread=h.ntf?h.ntf.unread:0;s.feats=h.feats||{};s.user=h.user;s.role=h.role;s.rate=h.rate;if(h.name)s.n=h.name;saveSys();ST.stat=h.stat;if(NAVR&&NAVR.p==p){const r=NAVR;NAVR=null;if(r.tab&&V[r.tab]&&tabsOf(s).map(t=>t[0]).concat(SUBMORE).includes(r.tab)){tab=r.tab;if(r.cd)ST.cd=r.cd}}ST.stat=ST.stat||h.stat;const pt=PT;PT=null;if(pt){await go(tab);ntfAfter(s);return tapRun(pt.tp,pt.ac)}go(tab);ntfAfter(s)}
 function delSys(p){if(!confirm('Remove this system from this phone?'))return;try{history.replaceState(null,'',location.pathname)}catch(e){}SYS=SYS.filter(x=>x.p!=p);delete CL[p];saveSys();home()}
 let NAVR=null;function navSave(){try{if(cur)localStorage.astraNav=JSON.stringify({p:cur.p,tab,cd:ST&&ST.cd,t:Date.now()});else localStorage.removeItem('astraNav')}catch(e){}}
-async function go(t){tab=t;navSave();shell('<div class="msg">Loading...</div>');try{await V[t]()}catch(e){$('body').innerHTML='<div class="err">'+esc(e.message||e)+'</div>'}}
+async function go(t){tab=t;navSave();const hk=cur.p+'|'+t,hc=HCOK.includes(t)?HC[hk]:'';shell(hc?'<div class="sub" style="text-align:center;padding:2px">Updating...</div>'+hc:'<div class="msg">Loading...</div>');try{await V[t]();if(HCOK.includes(t)&&tab==t&&$('body')){HC[hk]=$('body').innerHTML;if(HC[hk].length>60000)delete HC[hk];hcSave()}}catch(e){$('body').innerHTML='<div class="err">'+esc(e.message||e)+'</div>'}}
 const body=h=>{$('body').innerHTML=h};
 const fail=r=>{body(`<div class="err">${esc(r.error||'Error')}</div><button class="btn w" onclick="go(tab)">Try again</button>`)};
 function sheet(h){const o=document.createElement('div');o.className='sheet';o.id='sh';o.onclick=e=>{if(e.target==o)o.remove()};o.innerHTML='<div>'+h+'</div>';document.body.appendChild(o)}
@@ -143,9 +143,9 @@ const F=()=>cur&&cur.feats||{},ED=()=>cur&&cur.mode=='edit';
 const TABS={pos:[['dash','home','Home'],['items','items','Items'],['sell','sell','Sell',1],['money','money','Money'],['more','more','More']],clinic:[['today','home','Home'],['cal','cal','Calendar'],['book','book','Book',1],['pats','pat','Patients'],['more','more','More']]};
 const SUBMORE=['cust','sales','purch','sups','cash','exps','rep','conn','docs','prices','cpay','cxl'];
 const tabsOf=s=>{const f=s.feats||{};return TABS[s.s].filter(t=>{if(s.s!='pos')return true;if(t[0]=='sell')return f.sell;if(t[0]=='money')return f.money;if(t[0]=='items')return f.items;return true})};
-const navOn=(t,k)=>k==t||(k=='more'&&SUBMORE.includes(t))||(k=='book'&&t=='book');
-function shell(body){const s=cur;$('app').innerHTML=`<div class="top ${s.s}">${tab&&tab!='dash'&&tab!='today'?'<button onclick="back()">‹</button>':''}${LOGO}<h1>${esc(s.n)}</h1><button onclick="go(tab)">⟳</button><button onclick="home()">⌂</button></div><div class="wrap" id="body">${body||''}</div>${s.s=='pos'&&tab=='sell'&&SL&&SL.lines.length?`<div class="cart" onclick="slReview()"><span>${SL.lines.reduce((a,l)=>a+l.q,0)} items</span><span>Review <b>$${m2(slTot())}</b> ›</span></div>`:''}<div class="nav">${tabsOf(s).map(t=>`<a class="${t[3]?'mid ':''}${navOn(tab,t[0])?'on':''}" onclick="${t[0]=='book'?'apForm()':`go('${t[0]}')`}">${t[3]?`<span class="bt">${ico(t[1])}</span>`:ico(t[1])}${t[2]}</a>`).join('')}</div>`}
-const back=()=>{const m=SUBMORE.includes(tab);go(m?'more':(cur.s=='pos'?'dash':'today'))};
+const navOn=(t,k)=>k==t||(k=='pats'&&t=='pf')||(k=='more'&&SUBMORE.includes(t))||(k=='book'&&t=='book');
+function shell(body){const s=cur;$('app').innerHTML=`<div class="top ${s.s}">${tab&&tab!='dash'&&tab!='today'?'<button onclick="back()">‹</button>':''}${LOGO}<h1>${esc(s.n)}</h1>${bell()}<button onclick="go(tab)">⟳</button><button onclick="home()">⌂</button></div><div class="wrap" id="body">${body||''}</div>${s.s=='pos'&&tab=='sell'&&SL&&SL.lines.length?`<div class="cart" onclick="slReview()"><span>${SL.lines.reduce((a,l)=>a+l.q,0)} items</span><span>Review <b>$${m2(slTot())}</b> ›</span></div>`:''}<div class="nav">${tabsOf(s).map(t=>`<a class="${t[3]?'mid ':''}${navOn(tab,t[0])?'on':''}" onclick="${t[0]=='book'?'apForm()':`go('${t[0]}')`}">${t[3]?`<span class="bt">${ico(t[1])}</span>`:ico(t[1])}${t[2]}</a>`).join('')}</div>`}
+const back=()=>{if(tab=='pf')return go('pats');if(tab=='ntf')return go(cur.s=='pos'?'dash':'today');const m=SUBMORE.includes(tab);go(m?'more':(cur.s=='pos'?'dash':'today'))};
 const usd=n=>'$'+m2(n);
 /* ----- POS ----- */
 V.dash=async()=>{const r=await api('dash');if(!r.ok)return fail(r);const c=[];const add=(t,v,s,cl,go2)=>v==null?0:c.push(`<div class="card" ${go2?`onclick="go('${go2}')"`:''}><h3>${t}</h3><div class="big ${cl||''}">${v}</div><div class="sub">${s||''}</div></div>`);
@@ -272,8 +272,117 @@ async function slGo(){if(!SL.lines.length)return;const t=slTot();if(SL.meth=='cr
 /* ---------- texts through the phone SIM (Android app only) ---------- */
 async function smsLoop(){if(!NATIVE||!Capacitor.Plugins.AstraSms)return;for(const s of SYS.filter(x=>((x.feats&&x.feats.sms)||(x.perms&&x.perms.sms))&&x.mode=='edit')){try{const c=client(s),r=await c.call('smsPull',{},9000);if(!r.ok||!r.jobs||!r.jobs.length)continue;const done=[];for(const j of r.jobs){try{await Capacitor.Plugins.AstraSms.send({to:j.to,text:j.text});done.push(j.id);TXT++}catch(e){}}if(done.length)await c.call('smsDone',{ids:done},9000)}catch(e){}}}
 setInterval(smsLoop,30000);setTimeout(smsLoop,8000);
+/* ---------- 2.2: notifications, patient file, speed ---------- */
+const HC={};try{Object.assign(HC,JSON.parse(localStorage.astraHC||'{}'))}catch(e){}
+const HCOK=['dash','today','cal','money','cust','sales','more','rep','pats','ntf','items'];
+function hcSave(){try{const o={};Object.keys(HC).filter(k=>/\|(dash|today|more)$/.test(k)).forEach(k=>o[k]=HC[k]);localStorage.astraHC=JSON.stringify(o)}catch(e){}}
+const hcGet=(p,t)=>HC[p+'|'+t]||'';
+const warm=s=>{try{client(s)}catch(e){}};
+const toast=t=>{const o=document.createElement('div');o.style.cssText='position:fixed;left:16px;right:16px;bottom:100px;z-index:50;background:#0E403D;color:#fff;padding:12px 14px;border-radius:14px;text-align:center;font-size:14px';o.textContent=t;document.body.appendChild(o);setTimeout(()=>o.remove(),3200)};
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent),STAND=!!(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
+const bell=()=>{const s=cur;if(!s||!(s.feats&&s.feats.ntf))return'';const u=+s.unread||0;return`<button onclick="go('ntf')" style="position:relative">🔔${u?`<span style="position:absolute;top:-4px;right:-4px;background:#C9A24D;color:#0E403D;border-radius:99px;font-size:11px;font-weight:700;padding:1px 6px">${u>9?'9+':u}</span>`:''}</button>`};
+/* ----- registration ----- */
+async function ntfRegister(silent){
+ const inf=await api('ntfInfo');if(!inf.ok)throw new Error(inf.error||'Could not reach the main computer');
+ if(NATIVE){const P=Capacitor.Plugins.AstraPush;if(!P){if(!silent)alert('This app version has no notification support. Install the newest app (APK).');return 0}
+  const r=await P.register({silent:!!silent});if(!r||!r.token){if(!silent)alert('Notifications were not allowed on this phone. Open the phone Settings > Apps > Astra > Notifications and allow them.');return 0}
+  const g=await api('ntfReg',{k:'f',t:r.token});if(!g.ok)throw new Error(g.error||'Not saved');return 1}
+ if(!('serviceWorker' in navigator&&'PushManager' in window&&window.Notification)){if(!silent)alert(IOS&&!STAND?'On iPhone, first add this page to the Home Screen (Share button > Add to Home Screen), then open it from there and try again.':'This browser does not support notifications.');return 0}
+ if(!inf.vapid){if(!silent)alert('Notifications are not set up on the main computer yet.');return 0}
+ if(Notification.permission!=='granted'){if(silent)return 0;const p=await Notification.requestPermission();if(p!=='granted'){alert('Notifications were not allowed. Allow them in the phone settings for this page.');return 0}}
+ const sw=await navigator.serviceWorker.ready;let sub=await sw.pushManager.getSubscription();
+ if(!sub)sub=await sw.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ALK.unb64u(inf.vapid)});
+ const g=await api('ntfReg',{k:'w',s:sub.toJSON()});if(!g.ok)throw new Error(g.error||'Not saved');return 1}
+async function ntfOn(){const b=$('ntfb');if(b){b.disabled=true;b.textContent='Please wait...'}try{if(await ntfRegister(0)){try{localStorage['ntfOn|'+cur.p]='1'}catch(e){}await api('ntfTest');toast('Notifications are on. A test message is on its way.')}}catch(e){alert(e.message||e)}go('ntf')}
+async function ntfOffNow(){if(!confirm('Stop notifications on this phone?'))return;await api('ntfOff');try{localStorage.removeItem('ntfOn|'+cur.p)}catch(e){}go('ntf')}
+function ntfAfter(s){const n=s.ntf;s.unread=n?n.unread:0;try{if(s.feats&&s.feats.ntf&&localStorage['ntfOn|'+s.p])ntfRegister(1).catch(()=>{})}catch(e){}
+ const b=document.querySelector('.top');if(b&&!b.querySelector('[onclick="go(\'ntf\')"]')){const x=bell();if(x)b.querySelector('h1').insertAdjacentHTML('afterend',x)}}
+/* ----- the notifications page ----- */
+const NT={appt:'📅',noshow:'🚫',morning:'☀️',path:'🔬',belowcost:'⚠️',refund:'↩️',creditdue:'💳',regdue:'🔁',dayend:'🧾',notclosed:'⏰',test:'🔔'};
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':new Date(t).toISOString().slice(5,10)};
+V.ntf=async()=>{const [g,l]=await Promise.all([api('ntfGet'),api('ntfList')]);if(!g.ok)return fail(g);if(!l.ok)return fail(l);ST.nl=l.rows;cur.unread=0;
+ const on=g.reg,inf=g.relay;
+ const st=on?`<div class="row"><div class="m"><b class="pos">Notifications are on</b><span class="sub">This phone gets messages from ${esc(g.sys||cur.n)}</span></div><button class="btn s" onclick="ntfOffNow()">Turn off</button></div>`
+  :`<div class="sub" style="margin-bottom:10px">${IOS&&!NATIVE&&!STAND?'On iPhone, first add this page to the Home Screen: tap the Share button, then <b>Add to Home Screen</b>. Open Astra from the new icon and come back here.':'Get a message on this phone for the things that matter, even when Astra is closed.'}</div><button class="btn au w" id="ntfb" onclick="ntfOn()">Turn on notifications</button>`;
+ const warn=!inf?`<div class="err" style="margin:10px 0 0">The main computer cannot send notifications yet. ${esc(cur.s=='pos'||cur.s=='clinic'?'Check that it is online and has a valid license.':'')}</div>`:'';
+ const ar=g.lg=='ar';
+ const types=g.types.map(t=>`<div class="row"><div class="m"><b>${esc(t.n)}</b><span class="sub">${esc(t.i)}${t.tm?` · <input type="time" value="${esc(t.tm)}" onchange="ntfTm('${t.id}',this.value)" style="width:auto;padding:2px 6px;margin:0;display:inline-block;font-size:13px">`:''}</span></div><label class="sw"><input type="checkbox" ${t.on?'checked':''} onchange="ntfTy('${t.id}',this.checked)" style="width:22px;height:22px;margin:0"></label></div>`).join('');
+ const rows=l.rows.map((x,i)=>`<div class="row" onclick="ntfRow(${i})"><div style="font-size:20px;width:26px;text-align:center">${NT[x.ty]||'🔔'}</div><div class="m"><b style="${x.rd?'font-weight:500':''}">${esc(x.ti)}</b><span class="sub">${esc(x.bo)}</span></div><div class="r sub">${x.rd?'':'<i class="dot" style="background:#C9A24D;margin:0 6px 0 0"></i>'}${ago(x.t)}</div></div>`).join('')||'<div class="msg">Nothing yet</div>';
+ body(`<div class="card"><h3>This phone</h3>${st}${warn}</div>
+ <div class="card"><h3>Messages</h3>${rows}${l.rows.length?`<button class="btn s w" style="margin-top:10px" onclick="ntfClr()">Clear the list</button>`:''}</div>
+ <div class="card"><h3>Choose what you get</h3>${types||'<div class="sub">Nothing is available for your role.</div>'}
+ <label style="margin-top:12px;display:block">Language of the messages</label><div class="seg"><span class="${ar?'':'on'}" onclick="ntfLg('en')">English</span><span class="${ar?'on':''}" onclick="ntfLg('ar')">العربية</span></div>
+ ${g.names?`<div class="row" style="margin-top:8px"><div class="m"><b>Show names</b><span class="sub">First name and the first letter of the last name</span></div><input type="checkbox" ${g.nm?'checked':''} onchange="ntfNm(this.checked)" style="width:22px;height:22px;margin:0"></div>`:''}
+ ${on?`<button class="btn s w" style="margin-top:10px" onclick="api('ntfTest').then(()=>toast('Test message sent'))">Send me a test message</button>`:''}</div>`);
+ if(l.unread)api('ntfRead',{all:1})};
+async function ntfTy(id,on){const r=await api('ntfSet',{id,on:on?1:0});if(!r.ok)alert(r.error||'Not saved')}
+async function ntfTm(id,tm){const r=await api('ntfSet',{id,tm});if(!r.ok)alert(r.error||'Not saved');else toast('Saved')}
+async function ntfLg(lg){await api('ntfSet',{lg});go('ntf')}
+async function ntfNm(v){await api('ntfSet',{nm:v?1:0})}
+async function ntfClr(){if(!confirm('Clear the list of messages?'))return;await api('ntfClear');go('ntf')}
+function ntfRow(i){const x=ST.nl[i];if(!x)return;tapGo(Object.assign({p:cur.p,ty:x.ty,n:x.id},x.d||{}))}
+/* ----- tapping a notification ----- */
+let PT=null;
+async function tapGo(tp,ac){if(!tp)return;const s=SYS.find(x=>x.p==tp.p);if(!s)return;if(!cur||cur.p!=tp.p||!ST.stat){PT={tp,ac};return openSys(tp.p)}return tapRun(tp,ac)}
+async function tapRun(tp,ac){const t=tp.ty,rids=tp.rids||(tp.rid?[tp.rid]:[]);
+ if(ac=='snz3'&&rids.length){const r=await api('ntfSnooze',{rids,days:3});toast(r.ok?'We will remind you in 3 days':(r.error||'Not saved'));return}
+ try{
+ if(cur.s=='clinic'){
+  if(t=='morning')return go('today');
+  if(t=='appt'||t=='noshow'){const d=tp.dt||ymd(new Date());ST.cd=d;const p=d.split('-');ST.cm=new Date(+p[0],+p[1]-1,1);await go('cal');if(tp.id&&ST.ap&&ST.ap[tp.id])apOpen(tp.id);return}
+  if(t=='path'){if(rids.length==1)return pfEndoOpen(rids[0]);if(rids.length>1)return pathList(rids);return go('pats')}
+ }else{
+  if(t=='belowcost'||t=='refund'){await go('sales');if(tp.no){const i=(ST.sales||[]).findIndex(x=>x.no==tp.no);if(i>=0)saleOpen(i)}return}
+  if(t=='creditdue'||t=='regdue')return go(F().cust?'cust':'dash');
+  if(t=='dayend'||t=='notclosed')return go(F().reports&&tp.go=='rep'?'rep':'dash');
+ }}catch(e){}
+ go(cur.s=='pos'?'dash':'today')}
+async function pathList(ids){sheet(`<h3 class="t" style="margin-top:0">Pathology still pending</h3><div id="pthl"><div class="msg">Loading...</div></div><button class="btn s w" onclick="closeSh()">Close</button>`);
+ const R=await Promise.all(ids.slice(0,8).map(id=>api('pfEndo',{id})));if(!$('pthl'))return;$('pthl').innerHTML=R.map((r,i)=>r.ok?`<div class="row" onclick="closeSh();pfEndoOpen('${esc(ids[i])}')"><div class="m"><b>${esc(r.pn)}</b><span class="sub">${esc(r.r.ty)} · ${r.r.d}</span></div><div class="r">›</div></div>`:'').join('')||'<div class="msg">Nothing</div>'}
+/* native + web tap plumbing */
+(function(){
+ if(NATIVE&&Capacitor.Plugins.AstraPush){const P=Capacitor.Plugins.AstraPush;try{P.addListener('tap',e=>{tapGo(e&&e.tp,e&&e.ac)})}catch(e){}[1200,4500].forEach(ms=>setTimeout(async()=>{try{const t=await P.getTap();if(t&&t.tp)tapGo(t.tp,t.ac)}catch(e){}},ms))}
+ if('serviceWorker' in navigator&&!NATIVE)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.astraTap)tapGo(e.data.astraTap,e.data.ac)});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur&&cur.feats&&cur.feats.ntf){api('hello',{},9000).then(h=>{if(h&&h.ntf){cur.unread=h.ntf.unread;const b=document.querySelector('.top [onclick="go(\'ntf\')"]');if(b)b.remove();ntfAfter(Object.assign({},cur,{ntf:h.ntf}))}}).catch(()=>{})}});
+})();
+/* ----- patient file (read-only) ----- */
+const Rv=x=>x==null?'':esc(x);
+V.pats=async()=>{if(!F().pfile)return patsOld();let my=localStorage.pfMy=='1';
+ body(`<input id="pq" placeholder="Search patients by name or number" oninput="patList()">${cur.user&&F().pfile?`<div class="fl" id="pfl"></div>`:''}<div class="card" id="pl"><div class="msg">Loading...</div></div>`);pfFl();patList(1)};
+function pfFl(){const e=$('pfl');if(!e)return;const my=localStorage.pfMy=='1';e.innerHTML=`<span class="${my?'':'on'}" onclick="localStorage.pfMy='0';pfFl();patList(1)">Recent</span><span class="${my?'on':''}" onclick="localStorage.pfMy='1';pfFl();patList(1)">My patients</span>`}
+const patsOld=V.pats_old=async()=>{body(`<input id="pq" placeholder="Search patients by name or number" oninput="patList()"><div class="card" id="pl"><div class="msg">Type a name</div></div>`)};
+let plT2=null;patList=function(now){clearTimeout(plT2);plT2=setTimeout(async()=>{const q=($('pq')||{}).value||'';if(!F().pfile){if(!q.trim()){$('pl').innerHTML='<div class="msg">Type a name</div>';return}}
+ const r=F().pfile?await api('pfList',{q:q.trim(),my:localStorage.pfMy=='1'?1:0}):await api('pats',{q:q.trim()});if(!$('pl'))return;if(!r.ok){$('pl').innerHTML='<div class="err">'+esc(r.error)+'</div>';return}
+ ST.pfr=r.rows;$('pl').innerHTML=(r.rows||[]).map((p,i)=>{const tel=String(p.ph||'').replace(/[^\d+]/g,'');return`<div class="row" ${F().pfile?`onclick="pfOpen('${esc(p.id)}')"`:''}><div class="m"><b>${esc(p.n)}${p.en?' <span style="color:#7c3aed;font-size:12px">ENDO</span>':''}</b><span class="sub">${p.ag!=null&&p.ag!==''?esc(p.ag)+' y · ':''}${esc(p.ph||'')}${p.lv?' · last visit '+p.lv:''}</span></div>${F().pfile?'<div class="r">›</div>':tel?`<a href="tel:${tel}" class="btn s">Call</a>`:''}</div>`}).join('')||'<div class="msg">'+(F().pfile&&!q?'No patients yet':'Nobody found')+'</div>'},now?0:300)};
+async function pfOpen(id){ST.pfid=id;go('pf')}
+V.pf=async()=>{const r=await api('pfOne',{id:ST.pfid});if(!r.ok)return fail(r);const p=r.p,c=esc(r.cur||'$'),tel=String(p.ph||'').replace(/[^\d+]/g,'');ST.pfd=r;
+ const L=(a,b)=>b?`<div class="row"><div class="m"><span class="sub">${a}</span><b style="font-weight:500">${Rv(b)}</b></div></div>`:'';
+ body(`<div class="hero"><div class="big">${esc(p.n)}</div><div class="sub">${p.ag!=null&&p.ag!==''?esc(p.ag)+' years':''}${p.gen?' · '+esc(p.gen):''}${r.owed>0.005?` · <span class="au">owes ${c}${m2(r.owed)}</span>`:''}</div>${tel?`<p style="margin:10px 0 0"><a class="btn au" href="tel:${tel}">📞 Call</a></p>`:''}</div>
+ ${r.nx||r.fu?`<div class="card"><h3>Next</h3>${r.nx?`<div class="row" onclick="ST.cd='${r.nx.d}';const q='${r.nx.d}'.split('-');ST.cm=new Date(+q[0],+q[1]-1,1);go('cal')"><div class="m"><b>Appointment ${r.nx.d} ${esc(r.nx.t)}</b><span class="sub">${esc(r.nx.dn)}${r.nx.en?' · Endoscopy':''}</span></div><div class="r">›</div></div>`:''}${r.fu?`<div class="row"><div class="m"><b>Follow-up ${r.fu.d}</b><span class="sub">${esc(r.fu.n||'')}</span></div></div>`:''}</div>`:''}
+ <div class="card"><h3>Details</h3>${L('Phone',p.ph)}${L('Date of birth',p.dob)}${L('Emergency contact',p.em)}${L('Insurance',p.cov+(p.cn?' · '+p.cn:''))}${p.al!=null?L('Allergies',p.al):''}${p.ch!=null?L('Chronic conditions',p.ch):''}${p.nt!=null?L('Notes',p.nt):''}</div>
+ ${r.endo.length?`<div class="card"><h3>Endoscopy reports</h3>${r.endo.map(e=>`<div class="row" onclick="pfEndoOpen('${esc(e.id)}')"><div class="m"><b>${esc(e.ty||'Endoscopy')} · ${e.d}</b><span class="sub">${esc(e.dn)}${e.no?' · #'+esc(e.no):''}</span></div>${e.ps=='pending'?'<span class="chip Booked">Pathology pending</span>':''}</div>`).join('')}</div>`:''}
+ <div class="card"><h3>Visits (${r.nv})</h3>${r.vis.map(v=>`<div class="row" onclick="pfVisitOpen('${esc(v.id)}')"><div class="m"><b>${v.d} ${esc(v.t)}${v.en?' · Endoscopy':''}</b><span class="sub">${esc(v.dn)}${v.cx?' · '+esc(v.cx):''}${v.dx?' · '+esc(v.dx):''}</span></div>${v.due>0.005?`<span class="chip neg">${c}${m2(v.due)}</span>`:''}</div>`).join('')||'<div class="msg">No visits</div>'}</div>`)};
+async function pfVisitOpen(id){const r=await api('pfVisit',{id});if(!r.ok)return alert(r.error||'Error');const v=r.v,c=esc(r.cur||'$'),vt=v.vit||{};
+ const S=(a,b)=>b?`<h3 style="margin:12px 0 4px">${a}</h3><div style="white-space:pre-wrap">${Rv(b)}</div>`:'';
+ const vits=vt?[['BP',vt.bp],['Pulse',vt.pulse],['Temp',vt.temp],['Weight',vt.wt],['Height',vt.ht],['SpO2',vt.spo2]].filter(x=>x[1]).map(x=>x[0]+' '+esc(x[1])).join(' · '):'';
+ sheet(`<h3 class="t" style="margin:0;font-size:20px">${esc(r.pn)}</h3><div class="sub">${v.d} ${esc(v.t)} · ${esc(v.dn)}</div>${S('Complaint',v.cx)}${vits?`<h3 style="margin:12px 0 4px">Vitals</h3><div>${vits}</div>`:''}${S('Diagnosis',v.dx)}${S('Notes',v.notes)}${S('Prescription',v.rx)}${v.fu?`<h3 style="margin:12px 0 4px">Follow-up</h3><div>${v.fu.d} ${Rv(v.fu.n)}</div>`:''}
+ ${(v.endo||[]).length?`<h3 style="margin:12px 0 4px">Endoscopy</h3>${v.endo.map(e=>`<div class="row" onclick="closeSh();pfEndoOpen('${esc(e.id)}')"><div class="m"><b>${esc(e.ty||'Endoscopy')}</b></div><div class="r">›</div></div>`).join('')}`:''}
+ ${(r.docs||[]).length?`<h3 style="margin:12px 0 4px">Documents</h3>${r.docs.map(d=>`<div class="row"><div class="m"><b>${esc(d.ti)}</b><span class="sub">${d.d}${d.fn&&d.fn.length?' · '+esc(d.fn.join(', ')):''}</span>${d.tx?`<div style="white-space:pre-wrap;font-size:14px">${esc(d.tx)}</div>`:''}</div></div>`).join('')}`:''}
+ ${v.lines?`<h3 style="margin:12px 0 4px">Charges</h3>${v.lines.map(l=>`<div class="row"><div class="m">${esc(l.n)}</div><div class="r">${c}${m2(l.a)}</div></div>`).join('')}<div class="row"><div class="m"><b>Total</b></div><div class="r"><b>${c}${m2(v.req)}</b></div></div><div class="sub">Paid ${c}${m2(v.paid)}</div>`:''}
+ <button class="btn s w" style="margin-top:12px" onclick="closeSh()">Close</button>`)}
+async function pfEndoOpen(id){const r=await api('pfEndo',{id});if(!r.ok)return alert(r.error||'Error');const e=r.r,p=e.path||{};
+ const S=(a,b)=>b?`<h3 style="margin:12px 0 4px">${a}</h3><div style="white-space:pre-wrap">${Rv(b)}</div>`:'';
+ sheet(`<h3 class="t" style="margin:0;font-size:20px">${esc(r.pn)}</h3><div class="sub">${esc(e.ty||'Endoscopy')} · ${e.d} ${esc(e.t)}${e.no?' · #'+esc(e.no):''}</div><div class="sub">Endoscopist ${esc(e.dn)}${e.an?' · Anesthesia '+esc(e.an):''}</div>${S('Indication',e.ind)}${S('Conclusion',e.conc)}${S('Recommendation',e.rec)}${S('Complications',e.comp)}
+ <h3 style="margin:12px 0 4px">Pathology</h3><div>${p.st=='received'||p.res?Rv(p.res)||'Result entered':p.st=='pending'?'Pending'+(p.lab?' · '+Rv(p.lab):'')+(p.sent?' · sent '+Rv(p.sent):''):'Not requested'}</div>
+ ${p.st=='pending'&&!p.res?`<div class="fl" style="margin-top:8px"><span onclick="pfSnz('${esc(id)}',1)">Remind me tomorrow</span><span onclick="pfSnz('${esc(id)}',3)">in 3 days</span><span onclick="pfSnz('${esc(id)}',7)">in 7 days</span></div>`:''}
+ <button class="btn s w" style="margin-top:12px" onclick="closeSh()">Close</button>`)}
+async function pfSnz(id,d){const r=await api('ntfSnooze',{rid:id,days:d});closeSh();toast(r.ok?'We will remind you again on '+r.until:(r.error||'Not saved'))}
+
 /* ---------- start ---------- */
-(async function(){if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!NATIVE)try{navigator.serviceWorker.register('sw.js')}catch(e){}
+(async function(){try{const nv0=JSON.parse(localStorage.astraNav||'null');SYS.forEach(x=>{if(!nv0||nv0.p==x.p)warm(x)})}catch(e){}
+ if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!NATIVE)try{navigator.serviceWorker.register('sw.js')}catch(e){}
+ const th=/^#tap=/.test(location.hash||'')?(()=>{try{return JSON.parse(decodeURIComponent(location.hash.slice(5)))}catch(e){return null}})():null;
+ if(th){try{history.replaceState(null,'',location.pathname)}catch(e){}if(th.tp&&SYS.find(x=>x.p==th.tp.p)){PT={tp:th.tp,ac:th.ac};return openSys(th.tp.p)}}
  const j=parsePair(location.hash?decodeURIComponent(location.hash.slice(1)):'');
  if(j){const have=SYS.find(x=>x.p==j.p),standalone=!!(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
   if(have){home();return}
